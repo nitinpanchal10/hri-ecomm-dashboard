@@ -1571,28 +1571,24 @@ function buildBreakdownSection(scopeRows, scopeValue, scopeLabel, chartTitle, gr
 }
 
 // Reusable: AOP Target vs Achieved (Portal Type/KAM > Platform) — used for both Primary and Offtakes
-// GT / PD split of achieved sales. "Skin" division is counted under GT (per business rule);
-// anything else (e.g. 'Unmapped') belongs to neither bucket and is reported separately so that
-// GT + PD always reconciles to Achieved.
+// GT / PD split of achieved sales. Only PD-division sales count as PD; everything else — GT,
+// Skin and Unmapped (no division mapping) — is counted under GT (per business rule), so
+// GT + PD always equals Achieved.
 function divBucket(aopDiv){
   const d = (aopDiv||'').toString().trim().toLowerCase();
-  if(d.startsWith('gt') || d.startsWith('skin')) return 'gt';
-  if(d.startsWith('pd')) return 'pd';
-  return 'other';
+  return d.startsWith('pd') ? 'pd' : 'gt';
 }
 
 function buildTargetVsAchievedSection(rows, targetRecords, targetRef, mode, groupMode, sectionTitle, radioName){
   const achievedRows = achievedRowsForFY(applyDimFilters(rows), targetRef.refDate, mode);
   const achievedByPlatform = {};
   const gtByPlatform = {}, pdByPlatform = {}, gtByKamPlatform = {}, pdByKamPlatform = {};
-  let otherAchievedTotal = 0;
   achievedRows.forEach(r => {
     achievedByPlatform[r.portal] = (achievedByPlatform[r.portal]||0) + r.value;
     const b = divBucket(r.aopDiv);
     const kp = r.kam + '||' + r.portal;
     if(b === 'gt'){ gtByPlatform[r.portal] = (gtByPlatform[r.portal]||0) + r.value; gtByKamPlatform[kp] = (gtByKamPlatform[kp]||0) + r.value; }
-    else if(b === 'pd'){ pdByPlatform[r.portal] = (pdByPlatform[r.portal]||0) + r.value; pdByKamPlatform[kp] = (pdByKamPlatform[kp]||0) + r.value; }
-    else otherAchievedTotal += r.value;
+    else { pdByPlatform[r.portal] = (pdByPlatform[r.portal]||0) + r.value; pdByKamPlatform[kp] = (pdByKamPlatform[kp]||0) + r.value; }
   });
 
   // Target records have Platform/AOP Div/Portfolio dimensions natively, so those filters apply directly here too.
@@ -1723,7 +1719,7 @@ function buildTargetVsAchievedSection(rows, targetRecords, targetRef, mode, grou
         <thead><tr><th>${groupMode==='kam'?'KAM / Platform':'Portal Type / Platform'}</th><th class="num">Target</th><th class="num">Achieved</th><th class="num">GT Achieved</th><th class="num">PD Achieved</th><th class="num">Achieved %</th><th class="num">Gap</th></tr></thead>
         <tbody>${tgRowsHtml}</tbody>
       </table>
-      <div class="section-sub" style="margin-top:8px;">GT Achieved includes the Skin division. GT + PD = Achieved${otherAchievedTotal > 50000 ? ` (₹${fmtCr(otherAchievedTotal)} Cr has no GT/PD division mapping and is in neither column)` : ''}.</div>
+      <div class="section-sub" style="margin-top:8px;">GT Achieved includes the Skin division and any unmapped sales. GT + PD = Achieved.</div>
     </div>
   `;
 }
